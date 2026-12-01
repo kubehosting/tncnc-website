@@ -18,7 +18,7 @@ export default async function RecycleBinPage() {
       subcategory: true,
       childCategory: true,
       deletedAt: true,
-      category: { select: { name: true } },
+      category: { select: { id: true, name: true } },
     },
   });
 
