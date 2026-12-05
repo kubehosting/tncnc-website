@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useRef, useState } from "react";
+import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
 import { mediaUrl } from "@/lib/media-url";
 
@@ -35,6 +36,7 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const canManage = useCan("categories.manage");
 
   function startEdit(category: Category) {
     setEditingId(category.id);
@@ -149,7 +151,8 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
+    <div className={canManage ? "grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]" : ""}>
+      {canManage ? (
       <form
         ref={formRef}
         onSubmit={onSubmit}
@@ -294,6 +297,7 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
           ) : null}
         </div>
       </form>
+      ) : null}
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <table className="min-w-full text-left text-sm">
@@ -349,7 +353,7 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
                 <td className="px-4 py-3">
                   <button
                     type="button"
-                    disabled={pending}
+                    disabled={pending || !canManage}
                     onClick={() => toggleHome(category)}
                     aria-pressed={category.showOnHome}
                     title={category.showOnHome ? "Click to hide from homepage" : "Click to show on homepage"}
@@ -365,6 +369,8 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
                 <td className="px-4 py-3">{category.sortOrder}</td>
                 <td className="px-4 py-3">{category._count.machines}</td>
                 <td className="px-4 py-3 text-right">
+                  {canManage ? (
+                    <>
                   <button
                     type="button"
                     className="mr-3 text-sm font-semibold text-navy hover:underline"
@@ -379,6 +385,8 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
                   >
                     Delete
                   </button>
+                    </>
+                  ) : null}
                 </td>
               </tr>
             ))}

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { StatusPill } from "@/components/admin/admin-ui";
 import { PriceTag } from "@/components/price-tag";
+import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
 
 type Row = {
@@ -47,6 +48,9 @@ export function InventoryBoard({ rows, categories }: { rows: Row[]; categories: 
   const [error, setError] = useState("");
   const [selected, setSelected] = useState("all");
   const [query, setQuery] = useState("");
+  const canExport = useCan("inventory.export");
+  const canDelete = useCan("inventory.delete");
+  const canUpdate = useCan("inventory.update");
 
   const groups = useMemo(() => {
     const ordered = [...categories];
@@ -128,7 +132,7 @@ export function InventoryBoard({ rows, categories }: { rows: Row[]; categories: 
             className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-gold"
           />
         </label>
-        <a
+        {canExport ? <a
           href={
             selected === "all"
               ? "/api/admin/machines/export"
@@ -139,7 +143,7 @@ export function InventoryBoard({ rows, categories }: { rows: Row[]; categories: 
           {selected === "all"
             ? "Export all to Excel"
             : `Export ${groups.find((group) => group.id === selected)?.name ?? "category"} to Excel`}
-        </a>
+        </a> : null}
       </div>
 
       {error ? <p className="text-sm text-rose-600">{error}</p> : null}
@@ -158,12 +162,14 @@ export function InventoryBoard({ rows, categories }: { rows: Row[]; categories: 
             <div className="mb-3 flex items-end justify-between gap-3">
               <h2 className="text-lg font-bold text-navy">{group.name}</h2>
               <div className="flex items-center gap-3">
+                {canExport ? (
                 <a
                   href={`/api/admin/machines/export?category=${encodeURIComponent(group.id)}`}
                   className="text-sm font-semibold text-navy hover:underline"
                 >
                   Export
                 </a>
+                ) : null}
                 <p className="text-sm font-semibold text-slate-600">
                   {group.products.length} {group.products.length === 1 ? "product" : "products"}
                 </p>
@@ -226,12 +232,15 @@ export function InventoryBoard({ rows, categories }: { rows: Row[]; categories: 
                       </div>
                     </div>
                     <div className="mt-4 flex gap-2">
+                      {canUpdate ? (
                       <Link
                         href={`/admin/inventory/${row.id}`}
                         className="flex-1 rounded-lg bg-navy px-3 py-2 text-center text-xs font-bold text-white hover:bg-navy/90"
                       >
                         Edit
                       </Link>
+                      ) : null}
+                      {canDelete ? (
                       <button
                         type="button"
                         className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50"
@@ -239,6 +248,7 @@ export function InventoryBoard({ rows, categories }: { rows: Row[]; categories: 
                       >
                         Delete
                       </button>
+                      ) : null}
                     </div>
                   </article>
                 ))}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { StatusPill } from "@/components/admin/admin-ui";
+import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
 import { formatDate, inr } from "@/lib/admin-ui";
 
@@ -42,6 +43,7 @@ export function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const canUpdate = useCan("orders.update");
 
   async function finalize(id: string) {
     setBusy(id);
@@ -107,7 +109,7 @@ export function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
                     <StatusPill value={row.status} tone={tones[row.status]} />
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
-                    {row.status === "DRAFT" ? (
+                    {row.status === "DRAFT" && canUpdate ? (
                       <button
                         type="button"
                         className="mr-3 text-sm font-semibold text-navy hover:underline"

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
 import type { SiteSettings } from "@/lib/site-settings";
 
@@ -22,6 +23,7 @@ export function SettingsForm({
   );
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const canManage = useCan("settings.manage");
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -49,6 +51,7 @@ export function SettingsForm({
             <textarea
               className={`${field} min-h-24`}
               value={values[item.name] ?? ""}
+              disabled={!canManage}
               onChange={(event) =>
                 setValues((current) => ({ ...current, [item.name]: event.target.value }))
               }
@@ -57,6 +60,7 @@ export function SettingsForm({
             <input
               className={field}
               value={values[item.name] ?? ""}
+              disabled={!canManage}
               onChange={(event) =>
                 setValues((current) => ({ ...current, [item.name]: event.target.value }))
               }
@@ -66,6 +70,7 @@ export function SettingsForm({
         </label>
       ))}
       {message ? <p className="text-sm text-slate-600">{message}</p> : null}
+      {canManage ? (
       <button
         type="submit"
         disabled={pending}
@@ -73,6 +78,9 @@ export function SettingsForm({
       >
         {pending ? "Saving…" : "Save settings"}
       </button>
+      ) : (
+        <p className="text-sm text-slate-500">You can view these settings, but your role cannot change them.</p>
+      )}
     </form>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
 
 export type RecycledProduct = {
@@ -46,6 +47,8 @@ export function RecycleBin({ rows }: { rows: RecycledProduct[] }) {
   const [draftQuery, setDraftQuery] = useState("");
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const canRestore = useCan("recycle.restore");
+  const canDeleteForever = useCan("recycle.delete");
 
   const categories = useMemo(() => {
     const seen = new Map<string, string>();
@@ -241,6 +244,7 @@ export function RecycleBin({ rows }: { rows: RecycledProduct[] }) {
               {selectedVisible.length} selected
             </p>
             <div className="flex flex-wrap gap-2">
+              {canRestore ? (
               <button
                 type="button"
                 disabled={busy}
@@ -249,6 +253,8 @@ export function RecycleBin({ rows }: { rows: RecycledProduct[] }) {
               >
                 Restore selected
               </button>
+              ) : null}
+              {canDeleteForever ? (
               <button
                 type="button"
                 disabled={busy}
@@ -257,6 +263,7 @@ export function RecycleBin({ rows }: { rows: RecycledProduct[] }) {
               >
                 Delete selected forever
               </button>
+              ) : null}
             </div>
           </div>
         ) : null}
@@ -300,6 +307,7 @@ export function RecycleBin({ rows }: { rows: RecycledProduct[] }) {
                 </div>
               </div>
               <div className="flex gap-2 sm:shrink-0">
+                {canRestore ? (
                 <button
                   type="button"
                   disabled={rowBusy}
@@ -308,6 +316,8 @@ export function RecycleBin({ rows }: { rows: RecycledProduct[] }) {
                 >
                   Restore
                 </button>
+                ) : null}
+                {canDeleteForever ? (
                 <button
                   type="button"
                   disabled={rowBusy}
@@ -316,6 +326,7 @@ export function RecycleBin({ rows }: { rows: RecycledProduct[] }) {
                 >
                   Delete forever
                 </button>
+                ) : null}
               </div>
             </article>
           );

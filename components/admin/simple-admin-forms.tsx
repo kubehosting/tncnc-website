@@ -2,8 +2,10 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
 import { formatDateTime } from "@/lib/admin-ui";
+import type { PermissionKey } from "@/lib/permissions";
 
 export function MessageList({
   initial,
@@ -21,6 +23,7 @@ export function MessageList({
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
+  const canManage = useCan("messages.manage");
 
   async function markRead(id: string) {
     setError("");
@@ -76,7 +79,7 @@ export function MessageList({
                   {formatDateTime(row.createdAt)}
                 </td>
                 <td className="px-4 py-3 text-right whitespace-nowrap">
-                  {row.read ? null : (
+                  {canManage && !row.read ? (
                     <button
                       type="button"
                       className="mr-3 font-semibold text-navy"
@@ -84,7 +87,8 @@ export function MessageList({
                     >
                       Mark read
                     </button>
-                  )}
+                  ) : null}
+                  {canManage ? (
                   <button
                     type="button"
                     className="font-semibold text-rose-700"
@@ -92,6 +96,7 @@ export function MessageList({
                   >
                     Delete
                   </button>
+                  ) : null}
                 </td>
               </tr>
             ))
@@ -106,14 +111,20 @@ export function SimpleRecordForm({
   endpoint,
   fields,
   submitLabel,
+  permission,
 }: {
   endpoint: string;
   fields: { name: string; label: string; type?: string; required?: boolean }[];
   submitLabel: string;
+  permission: PermissionKey;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const allowed = useCan(permission);
+  if (!allowed) {
+    return null;
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

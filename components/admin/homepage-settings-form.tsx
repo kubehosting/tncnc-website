@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useRef, useState } from "react";
+import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
 import { mediaUrl } from "@/lib/media-url";
 import {
@@ -70,6 +71,7 @@ export function HomepageSettingsForm({ initial }: { initial: SiteSettings }) {
   });
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const canManage = useCan("settings.manage");
 
   function setField(name: keyof SiteSettings, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
@@ -105,6 +107,9 @@ export function HomepageSettingsForm({ initial }: { initial: SiteSettings }) {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (!canManage) {
+      return;
+    }
     const ready = slides.filter((slide) => slide.imageUrl.trim());
     if (ready.length < MIN_HERO_SLIDES) {
       setMessage(`Add at least ${MIN_HERO_SLIDES} slider images before saving.`);
@@ -297,6 +302,7 @@ export function HomepageSettingsForm({ initial }: { initial: SiteSettings }) {
 
       {message ? <p className="text-sm text-slate-600">{message}</p> : null}
       <div className="flex flex-wrap gap-2">
+        {canManage ? (
         <button
           type="submit"
           disabled={pending}
@@ -304,6 +310,9 @@ export function HomepageSettingsForm({ initial }: { initial: SiteSettings }) {
         >
           {pending ? "Saving…" : "Save homepage"}
         </button>
+        ) : (
+          <p className="text-sm text-slate-500">You can view this page, but your role cannot change it.</p>
+        )}
         <a
           href="/"
           target="_blank"

@@ -1,3 +1,4 @@
+import { OWNER_ROLE_ID } from "@/lib/permissions";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 
@@ -16,6 +17,7 @@ export async function ensureDefaultAdmin() {
       email,
       passwordHash: await hashPassword(password),
       role: "OWNER",
+      accessRoleId: OWNER_ROLE_ID,
       active: true,
     },
   });

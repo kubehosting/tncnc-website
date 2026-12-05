@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { categorySeed } from "../lib/category-seed";
 import { machines } from "../lib/catalog";
 import { hashPassword } from "../lib/password";
+import { OWNER_ROLE_ID } from "../lib/permissions";
 
 const prisma = new PrismaClient();
 
@@ -159,6 +160,7 @@ async function main() {
         email,
         passwordHash: await hashPassword(password),
         role: "OWNER",
+        accessRoleId: OWNER_ROLE_ID,
         active: true,
       },
     });

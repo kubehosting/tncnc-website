@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/admin-auth";
 import { asBool, asOptionalString, asString, jsonError, jsonOk, prismaError, readJson } from "@/lib/admin-api";
+import { OWNER_ROLE_ID, STAFF_ROLE_ID } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, isValidEmail, normalizeEmail } from "@/lib/password";
 
@@ -30,8 +31,25 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const role = asRole(parsed.data.role);
   const active = asBool(parsed.data.active);
   const password = typeof parsed.data.password === "string" ? parsed.data.password : "";
+  let nextRole: "OWNER" | "STAFF" | undefined = role;
+  let accessRoleId: string | undefined;
+  if (typeof parsed.data.accessRoleId === "string" && parsed.data.accessRoleId.trim()) {
+    const chosen = await prisma.role.findUnique({
+      where: { id: parsed.data.accessRoleId.trim() },
+      select: { id: true },
+    });
+    if (!chosen) {
+      return jsonError("Choose a valid role");
+    }
+    accessRoleId = chosen.id;
+    nextRole = chosen.id === OWNER_ROLE_ID ? "OWNER" : "STAFF";
+  } else if (role === "OWNER") {
+    accessRoleId = OWNER_ROLE_ID;
+  } else if (role === "STAFF") {
+    accessRoleId = existing.accessRoleId || STAFF_ROLE_ID;
+  }
 
-  if (existing.role === "OWNER" && (role === "STAFF" || active === false)) {
+  if (existing.role === "OWNER" && (nextRole === "STAFF" || active === false)) {
     const owners = await prisma.adminUser.count({
       where: { role: "OWNER", active: true },
     });
@@ -58,7 +76,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       data: {
         ...(name ? { name } : {}),
         ...(email ? { email } : {}),
-        ...(role ? { role } : {}),
+        ...(nextRole ? { role: nextRole } : {}),
+        ...(accessRoleId ? { accessRole: { connect: { id: accessRoleId } } } : {}),
         ...(active !== undefined ? { active } : {}),
         ...(password ? { passwordHash: await hashPassword(password) } : {}),
       },
@@ -68,7 +87,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         email: true,
         role: true,
         active: true,
+        accessRoleId: true,
         createdAt: true,
+        accessRole: { select: { id: true, name: true } },
       },
     });
     return jsonOk({ user });

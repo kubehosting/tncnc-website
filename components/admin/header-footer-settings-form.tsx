@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useRef, useState } from "react";
+import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
 import { mediaUrl } from "@/lib/media-url";
 import { parseNav, stringifyNav, type NavItem } from "@/lib/site-nav";
@@ -99,6 +100,7 @@ export function HeaderFooterSettingsForm({ initial }: { initial: SiteSettings })
   );
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const canManage = useCan("settings.manage");
 
   function setField(name: keyof SiteSettings, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
@@ -120,6 +122,9 @@ export function HeaderFooterSettingsForm({ initial }: { initial: SiteSettings })
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (!canManage) {
+      return;
+    }
     setPending(true);
     setMessage("");
     try {
@@ -386,6 +391,7 @@ export function HeaderFooterSettingsForm({ initial }: { initial: SiteSettings })
 
       {message ? <p className="text-sm text-slate-600">{message}</p> : null}
       <div className="flex flex-wrap gap-2">
+        {canManage ? (
         <button
           type="submit"
           disabled={pending}
@@ -393,6 +399,9 @@ export function HeaderFooterSettingsForm({ initial }: { initial: SiteSettings })
         >
           {pending ? "Saving…" : "Save header & footer"}
         </button>
+        ) : (
+          <p className="text-sm text-slate-500">You can view this page, but your role cannot change it.</p>
+        )}
         <a
           href="/"
           target="_blank"

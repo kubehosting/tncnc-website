@@ -1,7 +1,11 @@
 "use client";
 
 import { FormEvent, Fragment, useState } from "react";
+import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
+
+import type { AccessRole } from "@/components/admin/roles-manager";
+import { STAFF_ROLE_ID } from "@/lib/permissions";
 
 type StaffUser = {
   id: string;
@@ -9,19 +13,28 @@ type StaffUser = {
   email: string;
   role: "OWNER" | "STAFF";
   active: boolean;
+  accessRoleId: string | null;
   createdAt: string;
+  accessRole: { id: string; name: string } | null;
 };
 
-export function StaffManager({ initial }: { initial: StaffUser[] }) {
+export function StaffManager({
+  initial,
+  roles,
+}: {
+  initial: StaffUser[];
+  roles: AccessRole[];
+}) {
   const [users, setUsers] = useState(initial);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"OWNER" | "STAFF">("STAFF");
+  const [accessRoleId, setAccessRoleId] = useState(STAFF_ROLE_ID);
   const [resetFor, setResetFor] = useState<string | null>(null);
   const [resetPasswordValue, setResetPasswordValue] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+  const canManage = useCan("staff.manage");
 
   async function refresh() {
     const payload = (await adminFetch("/api/admin/staff")) as { users: StaffUser[] };
@@ -35,12 +48,12 @@ export function StaffManager({ initial }: { initial: StaffUser[] }) {
     try {
       await adminFetch("/api/admin/staff", {
         method: "POST",
-        body: JSON.stringify({ name, email, password, role }),
+        body: JSON.stringify({ name, email, password, accessRoleId }),
       });
       setName("");
       setEmail("");
       setPassword("");
-      setRole("STAFF");
+      setAccessRoleId(STAFF_ROLE_ID);
       await refresh();
       setMessage("Admin user created. They can sign in at /admin/login with this email.");
     } catch (error) {
@@ -107,7 +120,7 @@ export function StaffManager({ initial }: { initial: StaffUser[] }) {
 
   return (
     <div className="space-y-6">
-      <form method="post" onSubmit={onCreate} className="max-w-xl space-y-3 rounded-xl bg-white p-5 shadow-sm">
+      {canManage ? <form method="post" onSubmit={onCreate} className="max-w-xl space-y-3 rounded-xl bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-navy">Add admin user</h2>
         <input
           className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
@@ -137,11 +150,14 @@ export function StaffManager({ initial }: { initial: StaffUser[] }) {
           Role
           <select
             className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-            value={role}
-            onChange={(event) => setRole(event.target.value as "OWNER" | "STAFF")}
+            value={accessRoleId}
+            onChange={(event) => setAccessRoleId(event.target.value)}
           >
-            <option value="STAFF">Staff</option>
-            <option value="OWNER">Owner</option>
+            {roles.map((role) => (
+              <option key={role.id} value={role.id}>
+                {role.name}
+              </option>
+            ))}
           </select>
         </label>
         <button
@@ -151,7 +167,7 @@ export function StaffManager({ initial }: { initial: StaffUser[] }) {
         >
           {pending ? "Saving…" : "Create admin user"}
         </button>
-      </form>
+      </form> : null}
 
       <div className="overflow-hidden rounded-xl bg-white shadow-sm">
         <table className="min-w-full text-left text-sm">
@@ -178,9 +194,40 @@ export function StaffManager({ initial }: { initial: StaffUser[] }) {
                 <tr>
                   <td className="px-4 py-3 font-medium text-navy">{user.name}</td>
                   <td className="px-4 py-3">{user.email}</td>
-                  <td className="px-4 py-3">{user.role}</td>
+                  <td className="px-4 py-3">
+                    <select
+                      className="rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                      value={user.accessRoleId ?? STAFF_ROLE_ID}
+                      disabled={pending || !canManage}
+                      onChange={(event) => {
+                        void (async () => {
+                          setPending(true);
+                          setMessage("");
+                          try {
+                            await adminFetch(`/api/admin/staff/${user.id}`, {
+                              method: "PATCH",
+                              body: JSON.stringify({ accessRoleId: event.target.value }),
+                            });
+                            await refresh();
+                          } catch (error) {
+                            setMessage(error instanceof Error ? error.message : "Could not change role");
+                          } finally {
+                            setPending(false);
+                          }
+                        })();
+                      }}
+                    >
+                      {roles.map((role) => (
+                        <option key={role.id} value={role.id}>
+                          {role.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
                   <td className="px-4 py-3">{user.active ? "Active" : "Disabled"}</td>
                   <td className="px-4 py-3 text-right">
+                    {canManage ? (
+                      <>
                     <button
                       type="button"
                       className="mr-2 text-xs font-semibold text-navy"
@@ -206,6 +253,8 @@ export function StaffManager({ initial }: { initial: StaffUser[] }) {
                     >
                       Delete
                     </button>
+                      </>
+                    ) : null}
                   </td>
                 </tr>
                 {resetFor === user.id ? (

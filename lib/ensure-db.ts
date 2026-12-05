@@ -1,4 +1,5 @@
 import { ensureDefaultAdmin } from "@/lib/ensure-admin";
+import { ensureRbac } from "@/lib/ensure-rbac";
 import { prisma } from "@/lib/prisma";
 import { allocateSuffixedSku, skuKey } from "@/lib/sku";
 import { sqliteSchemaStatements } from "@/lib/sqlite-schema";
@@ -32,6 +33,12 @@ async function applySchema() {
     console.error("Could not enforce unique machine SKUs.", error);
   }
   await ensureCategoryColumns();
+
+  try {
+    await ensureRbac();
+  } catch (error) {
+    console.error("Could not prepare roles and permissions.", error);
+  }
 
   try {
     await ensureDefaultAdmin();

@@ -89,8 +89,40 @@ model AdminUser {
   passwordHash String
   role         AdminRole @default(STAFF)
   active       Boolean   @default(true)
+  accessRoleId String?
+  accessRole   Role?     @relation(fields: [accessRoleId], references: [id], onDelete: SetNull)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+}
+
+model Permission {
+  id          String           @id
+  groupName   String
+  label       String
+  description String
+  sortOrder   Int              @default(0)
+  roles       RolePermission[]
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        String
+  slug        String           @unique
+  description String
+  system      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  permissions RolePermission[]
+  users       AdminUser[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
 }
 
 model Customer {

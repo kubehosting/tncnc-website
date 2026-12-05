@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { BrandLogo } from "@/components/brand-logo";
+import { useAdminAccess } from "@/components/admin/admin-access";
 import { adminNav } from "@/lib/admin-nav";
+import { hasPermission, type PermissionKey } from "@/lib/permissions";
 
 function isActive(pathname: string, href: string) {
   if (href === "/admin") {
@@ -23,9 +25,12 @@ function groupOpen(pathname: string, hrefs: readonly string[]) {
   return hrefs.some((href) => isActive(pathname, href));
 }
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const access = useAdminAccess();
+  const allowed = (permission: PermissionKey | readonly PermissionKey[]) =>
+    hasPermission(access.permissions, permission);
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
@@ -59,7 +64,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <nav className="flex flex-1 flex-col gap-0.5 px-2 pb-4 text-[13px]">
       {adminNav.map((item) => {
         if ("children" in item && item.children) {
-          const hrefs = item.children.map((child) => child.href);
+          const children = item.children.filter((child) => allowed(child.permission));
+          if (children.length === 0) {
+            return null;
+          }
+          const hrefs = children.map((child) => child.href);
           const openGroup = expanded[item.label] ?? groupOpen(pathname, hrefs);
           return (
             <div key={item.label}>
@@ -77,7 +86,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <span className="text-[10px] text-slate-400">{openGroup ? "▾" : "▸"}</span>
               </button>
               {openGroup
-                ? item.children.map((child) => {
+                ? children.map((child) => {
                     const active = isActive(pathname, child.href);
                     return (
                       <Link
@@ -99,7 +108,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           );
         }
 
-        if (!("href" in item)) {
+        if (!("href" in item) || !allowed(item.permission)) {
           return null;
         }
 
@@ -144,6 +153,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="flex-1 overflow-y-auto pt-3">{nav}</div>
         <div className="border-t border-slate-100 p-3">
+          <p className="mb-1 px-2 text-[11px] font-semibold text-navy">{access.roleName}</p>
           <p className="mb-2 px-2 text-[11px] text-slate-400">TNCNC desk</p>
           <button
             type="button"

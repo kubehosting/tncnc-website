@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/admin-ui";
 import { InvoiceTable } from "@/components/admin/invoice-table";
+import { hasPermission } from "@/lib/permissions";
+import { getAccessProfileFromCookies } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import type { InvoiceStatus } from "@prisma/client";
 
@@ -20,6 +22,7 @@ export default async function AdminInvoicesPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   const { status } = await searchParams;
+  const access = await getAccessProfileFromCookies();
   const filter = typeof status === "string" ? filters[status] : undefined;
   const invoices = await prisma.invoice.findMany({
     where: filter ? { status: { in: filter } } : undefined,
@@ -42,12 +45,14 @@ export default async function AdminInvoicesPage({
         title={title}
         description="Invoices are treated as orders: pending, processing (draft), and completed (paid)."
         action={
+          hasPermission(access.permissions, "orders.create") ? (
           <Link
             href="/admin/invoices/new"
             className="inline-flex rounded-xl bg-gold px-4 py-2.5 text-sm font-bold text-navy hover:bg-gold-hover"
           >
             Create Invoice
           </Link>
+          ) : null
         }
       />
       <InvoiceTable

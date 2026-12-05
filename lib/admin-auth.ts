@@ -1,3 +1,4 @@
+import type { AdminUser } from "@prisma/client";
 import { NextResponse } from "next/server";
 import {
   ADMIN_SESSION_COOKIE,
@@ -5,7 +6,11 @@ import {
   parseAdminSession,
   readCookie,
 } from "@/lib/admin-session";
+import { hasPermission, permissionForRequest } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { getAccessProfile } from "@/lib/rbac";
+
+export type AdminActor = { kind: "legacy" } | { kind: "user"; user: AdminUser };
 
 function timingSafeEqual(a: string, b: string) {
   if (a.length !== b.length) {
@@ -39,6 +44,10 @@ export async function hasValidAdminAuth(request: Request) {
   return (await parseAdminSession(readCookie(request, ADMIN_SESSION_COOKIE), expected)) !== null;
 }
 
+function forbidden() {
+  return NextResponse.json({ error: "You do not have permission to do this." }, { status: 403 });
+}
+
 export async function requireAdmin(request: Request) {
   if (!getAdminSecret()) {
     return NextResponse.json(
@@ -55,15 +64,31 @@ export async function requireAdmin(request: Request) {
   if (actor === null) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const operation = permissionForRequest(request);
+  if (operation.kind === "any") {
+    return null;
+  }
+  if (operation.kind === "owner") {
+    if (actor.kind === "legacy" || actor.user.role === "OWNER") {
+      return null;
+    }
+    return forbidden();
+  }
+
+  const profile = await getAccessProfile(actor);
+  if (!hasPermission(profile.permissions, operation.keys)) {
+    return forbidden();
+  }
   return null;
 }
 
-export async function getAdminActor(request: Request) {
+export async function getAdminActor(request: Request): Promise<AdminActor | null> {
   const header = request.headers.get("authorization");
   const bearer = header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
   const fromCustom = request.headers.get("x-admin-api-key")?.trim() ?? "";
   if (bearer || fromCustom) {
-    return { kind: "legacy" as const };
+    return { kind: "legacy" };
   }
 
   const parsed = await parseAdminSession(
@@ -74,11 +99,11 @@ export async function getAdminActor(request: Request) {
     return null;
   }
   if (parsed.kind === "legacy") {
-    return { kind: "legacy" as const };
+    return { kind: "legacy" };
   }
   const user = await prisma.adminUser.findUnique({ where: { id: parsed.userId } });
   if (!user?.active) {
     return null;
   }
-  return { kind: "user" as const, user };
+  return { kind: "user", user };
 }

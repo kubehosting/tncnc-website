@@ -22,6 +22,7 @@ export default async function RegionsPage() {
         <SimpleRecordForm
           endpoint="/api/admin/regions"
           submitLabel="Add region"
+          permission="regions.manage"
           fields={[
             { name: "name", label: "State / region", required: true },
             { name: "country", label: "Country" },
@@ -42,7 +43,7 @@ export default async function RegionsPage() {
                   <td className="px-4 py-3 font-medium text-navy">{region.name}</td>
                   <td className="px-4 py-3">{region.country}</td>
                   <td className="px-4 py-3 text-right">
-                    <RecordDeleteButton href={`/api/admin/regions/${region.id}`} />
+                    <RecordDeleteButton href={`/api/admin/regions/${region.id}`} permission="regions.manage" />
                   </td>
                 </tr>
               ))}

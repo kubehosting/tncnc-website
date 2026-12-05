@@ -20,6 +20,7 @@ export default async function CouponsPage() {
         <SimpleRecordForm
           endpoint="/api/admin/coupons"
           submitLabel="Add coupon"
+          permission="coupons.manage"
           fields={[
             { name: "code", label: "Code", required: true },
             { name: "percent", label: "Percent off", type: "number", required: true },
@@ -43,7 +44,7 @@ export default async function CouponsPage() {
                   <td className="px-4 py-3">{coupon.percent}%</td>
                   <td className="px-4 py-3 text-slate-600">{coupon.note ?? "—"}</td>
                   <td className="px-4 py-3 text-right">
-                    <RecordDeleteButton href={`/api/admin/coupons/${coupon.id}`} />
+                    <RecordDeleteButton href={`/api/admin/coupons/${coupon.id}`} permission="coupons.manage" />
                   </td>
                 </tr>
               ))}

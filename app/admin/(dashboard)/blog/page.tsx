@@ -17,6 +17,7 @@ export default async function BlogPage() {
         <SimpleRecordForm
           endpoint="/api/admin/blog"
           submitLabel="Add post"
+          permission="blog.manage"
           fields={[
             { name: "title", label: "Title", required: true },
             { name: "body", label: "Body", required: true },
@@ -37,7 +38,7 @@ export default async function BlogPage() {
                   <td className="px-4 py-3 font-medium text-navy">{post.title}</td>
                   <td className="px-4 py-3">{post.published ? "Yes" : "No"}</td>
                   <td className="px-4 py-3 text-right">
-                    <RecordDeleteButton href={`/api/admin/blog/${post.id}`} />
+                    <RecordDeleteButton href={`/api/admin/blog/${post.id}`} permission="blog.manage" />
                   </td>
                 </tr>
               ))}

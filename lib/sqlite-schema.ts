@@ -53,8 +53,32 @@ export const sqliteSchemaStatements = [
     "passwordHash" TEXT NOT NULL,
     "role" TEXT NOT NULL DEFAULT 'STAFF',
     "active" BOOLEAN NOT NULL DEFAULT true,
+    "accessRoleId" TEXT,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "Permission" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "groupName" TEXT NOT NULL,
+    "label" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS "Role" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "name" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "system" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS "RolePermission" (
+    "roleId" TEXT NOT NULL,
+    "permissionId" TEXT NOT NULL,
+    CONSTRAINT "RolePermission_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "Role" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "RolePermission_permissionId_fkey" FOREIGN KEY ("permissionId") REFERENCES "Permission" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY ("roleId", "permissionId")
   )`,
   `CREATE TABLE IF NOT EXISTS "Customer" (
     "id" TEXT NOT NULL PRIMARY KEY,
@@ -140,6 +164,7 @@ export const sqliteSchemaStatements = [
   `CREATE UNIQUE INDEX IF NOT EXISTS "Machine_slug_key" ON "Machine"("slug")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "Machine_sku_lower_trim_key" ON "Machine"(lower(trim("sku"))) WHERE "sku" IS NOT NULL AND trim("sku") != ''`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "AdminUser_email_key" ON "AdminUser"("email")`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "Role_slug_key" ON "Role"("slug")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "Invoice_invoiceNumber_key" ON "Invoice"("invoiceNumber")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "BlogPost_slug_key" ON "BlogPost"("slug")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "Coupon_code_key" ON "Coupon"("code")`,

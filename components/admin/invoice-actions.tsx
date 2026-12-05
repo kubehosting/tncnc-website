@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
 
 export function InvoiceActions({
@@ -19,6 +20,7 @@ export function InvoiceActions({
   const [to, setTo] = useState(customerEmail ?? "");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const canUpdate = useCan("orders.update");
 
   async function download() {
     setBusy("pdf");
@@ -84,7 +86,7 @@ export function InvoiceActions({
         >
           {busy === "pdf" ? "Preparing…" : "Download PDF"}
         </button>
-        {status === "DRAFT" ? (
+        {status === "DRAFT" && canUpdate ? (
           <button
             type="button"
             onClick={finalize}
@@ -95,6 +97,8 @@ export function InvoiceActions({
           </button>
         ) : null}
       </div>
+      {canUpdate ? (
+        <>
       <label className="block text-sm font-medium">
         Send to
         <input
@@ -112,6 +116,8 @@ export function InvoiceActions({
       >
         {busy === "email" ? "Sending…" : "Email PDF to customer"}
       </button>
+        </>
+      ) : null}
       {message ? <p className="text-sm text-slate-600">{message}</p> : null}
     </div>
   );

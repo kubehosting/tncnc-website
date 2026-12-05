@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
+import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
 
 export type TaxonomyCategory = { id: string; name: string; kind: "MACHINE" | "SPARE" };
@@ -135,6 +136,7 @@ export function SubcategoryManager({
   initialCategory?: string;
 }) {
   const { pending, error, message, save } = useSaving();
+  const canManage = useCan("categories.manage");
   const [categoryId, setCategoryId] = useState(initialCategory);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<{ categoryId: string; sub: string } | null>(null);
@@ -195,7 +197,8 @@ export function SubcategoryManager({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
+    <div className={canManage ? "grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]" : ""}>
+      {canManage ? (
       <form
         onSubmit={onSubmit}
         className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
@@ -245,6 +248,7 @@ export function SubcategoryManager({
           ) : null}
         </div>
       </form>
+      ) : null}
 
       <div className="space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -301,6 +305,8 @@ export function SubcategoryManager({
                       <ProductCount count={row.count} />
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
+                      {canManage ? (
+                        <>
                       <button
                         type="button"
                         className="mr-3 text-sm font-semibold text-navy hover:underline"
@@ -325,6 +331,8 @@ export function SubcategoryManager({
                       >
                         Delete
                       </button>
+                        </>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -352,6 +360,7 @@ export function ChildCategoryManager({
   initialSub?: string;
 }) {
   const { pending, error, message, save } = useSaving();
+  const canManage = useCan("categories.manage");
   const [categoryId, setCategoryId] = useState(initialCategory);
   const [sub, setSub] = useState(initialSub);
   const [name, setName] = useState("");
@@ -416,7 +425,8 @@ export function ChildCategoryManager({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
+    <div className={canManage ? "grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]" : ""}>
+      {canManage ? (
       <form
         onSubmit={onSubmit}
         className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
@@ -497,6 +507,7 @@ export function ChildCategoryManager({
           ) : null}
         </div>
       </form>
+      ) : null}
 
       <div className="space-y-3">
         <div className="grid gap-2 sm:grid-cols-[minmax(10rem,1fr)_12rem_12rem]">
@@ -561,6 +572,8 @@ export function ChildCategoryManager({
                       <ProductCount count={row.count} />
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
+                      {canManage ? (
+                        <>
                       <button
                         type="button"
                         className="mr-3 text-sm font-semibold text-navy hover:underline"
@@ -587,6 +600,8 @@ export function ChildCategoryManager({
                       >
                         Delete
                       </button>
+                        </>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
