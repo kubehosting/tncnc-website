@@ -26,6 +26,20 @@ type Category = {
   name: string;
 };
 
+function matchesInventoryQuery(row: Row, needle: string) {
+  return [
+    row.name,
+    row.brand ?? "",
+    row.sku ?? "",
+    row.category.name,
+    row.subcategory ?? "",
+    row.childCategory ?? "",
+  ]
+    .join(" ")
+    .toLowerCase()
+    .includes(needle);
+}
+
 export function InventoryBoard({ rows, categories }: { rows: Row[]; categories: Category[] }) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -55,9 +69,7 @@ export function InventoryBoard({ rows, categories }: { rows: Row[]; categories: 
     .map((group) => ({
       ...group,
       products: needle
-        ? group.products.filter((row) =>
-            `${row.name} ${row.brand ?? ""}`.toLowerCase().includes(needle),
-          )
+        ? group.products.filter((row) => matchesInventoryQuery(row, needle))
         : group.products,
     }))
     .filter((group) => {
@@ -110,7 +122,7 @@ export function InventoryBoard({ rows, categories }: { rows: Row[]; categories: 
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Find a product by name or brand"
+            placeholder="Find a product by SKU, name, or brand"
             className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-gold"
           />
         </label>

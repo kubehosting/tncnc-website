@@ -35,6 +35,7 @@ export async function GET(request: Request) {
   if (q) {
     where.OR = [
       { name: { contains: q } },
+      { sku: { contains: q } },
       { location: { contains: q } },
       { controller: { contains: q } },
     ];

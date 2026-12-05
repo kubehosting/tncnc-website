@@ -103,7 +103,7 @@ export function ProductSearch({ initialQuery = "" }: { initialQuery?: string }) 
               aria-expanded={showList}
               aria-controls={listId}
               aria-autocomplete="list"
-              placeholder="Search by name, brand, model, or location"
+              placeholder="Search by SKU, name, brand, model, or location"
               onChange={(event) => {
                 setQuery(event.target.value);
                 setOpen(true);
