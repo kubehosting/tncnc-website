@@ -1,16 +1,43 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { mediaUrl } from "@/lib/media-url";
+
+export function existingPhotoKey(url: string) {
+  return `existing:${url}`;
+}
+
+export function newPhotoKey(index: number) {
+  return `file:${index}`;
+}
+
+export function orderedImageUrls(existing: string[], uploaded: string[], mainKey: string) {
+  const items = [
+    ...existing.map((url) => ({ key: existingPhotoKey(url), url })),
+    ...uploaded.map((url, index) => ({ key: newPhotoKey(index), url })),
+  ];
+  const main = items.find((item) => item.key === mainKey);
+  const rest = items.filter((item) => item.key !== mainKey);
+  return main ? [main.url, ...rest.map((item) => item.url)] : items.map((item) => item.url);
+}
 
 type Props = {
   existing: string[];
   onExistingChange: (urls: string[]) => void;
   files: File[];
   onFilesChange: (files: File[]) => void;
+  mainKey: string;
+  onMainKeyChange: (key: string) => void;
 };
 
-export function ImageUploadField({ existing, onExistingChange, files, onFilesChange }: Props) {
+export function ImageUploadField({
+  existing,
+  onExistingChange,
+  files,
+  onFilesChange,
+  mainKey,
+  onMainKeyChange,
+}: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [previews, setPreviews] = useState<string[]>([]);
   const [broken, setBroken] = useState<Record<string, boolean>>({});
@@ -36,9 +63,15 @@ export function ImageUploadField({ existing, onExistingChange, files, onFilesCha
     onFilesChange(files.filter((_, i) => i !== index));
   }
 
+  const hasPhotos = existing.length + files.length > 0;
+
   return (
     <div>
       <p className="mb-1.5 text-sm font-medium text-slate-700">Photos</p>
+      <p className="mb-2 text-xs text-slate-500">
+        Upload one or more photos, then choose the main product image. That photo is shown on inventory
+        cards and the shop listing.
+      </p>
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
@@ -58,10 +91,16 @@ export function ImageUploadField({ existing, onExistingChange, files, onFilesCha
           event.target.value = "";
         }}
       />
-      {existing.length + files.length > 0 ? (
+      {hasPhotos ? (
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {existing.map((url) => (
-            <figure key={url} className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            <PhotoTile
+              key={url}
+              photoKey={existingPhotoKey(url)}
+              mainKey={mainKey}
+              onMainKeyChange={onMainKeyChange}
+              onRemove={() => onExistingChange(existing.filter((item) => item !== url))}
+            >
               {broken[url] ? (
                 <p className="flex h-28 items-center px-2 text-center text-xs text-slate-500">
                   {url.split("/").pop()}
@@ -75,34 +114,73 @@ export function ImageUploadField({ existing, onExistingChange, files, onFilesCha
                   onError={() => setBroken((current) => ({ ...current, [url]: true }))}
                 />
               )}
-              <button
-                type="button"
-                className="absolute right-1 top-1 rounded bg-white/90 px-2 py-0.5 text-xs font-semibold text-rose-700"
-                onClick={() => onExistingChange(existing.filter((item) => item !== url))}
-              >
-                Remove
-              </button>
-            </figure>
+            </PhotoTile>
           ))}
           {files.map((file, index) => (
-            <figure key={`${file.name}-${file.size}-${index}`} className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            <PhotoTile
+              key={`${file.name}-${file.size}-${index}`}
+              photoKey={newPhotoKey(index)}
+              mainKey={mainKey}
+              onMainKeyChange={onMainKeyChange}
+              onRemove={() => removeFile(index)}
+            >
               {previews[index] ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={previews[index]} alt={file.name} className="h-28 w-full object-cover" />
               ) : (
                 <p className="flex h-28 items-center px-2 text-center text-xs text-slate-500">{file.name}</p>
               )}
-              <button
-                type="button"
-                className="absolute right-1 top-1 rounded bg-white/90 px-2 py-0.5 text-xs font-semibold text-rose-700"
-                onClick={() => removeFile(index)}
-              >
-                Remove
-              </button>
-            </figure>
+            </PhotoTile>
           ))}
         </div>
       ) : null}
     </div>
+  );
+}
+
+function PhotoTile({
+  photoKey,
+  mainKey,
+  onMainKeyChange,
+  onRemove,
+  children,
+}: {
+  photoKey: string;
+  mainKey: string;
+  onMainKeyChange: (key: string) => void;
+  onRemove: () => void;
+  children: ReactNode;
+}) {
+  const isMain = mainKey === photoKey;
+  return (
+    <figure
+      className={`relative overflow-hidden rounded-xl border bg-slate-50 ${
+        isMain ? "border-gold ring-2 ring-gold/40" : "border-slate-200"
+      }`}
+    >
+      {children}
+      {isMain ? (
+        <span className="absolute left-1 top-1 rounded bg-gold px-2 py-0.5 text-[11px] font-bold text-navy">
+          Main photo
+        </span>
+      ) : null}
+      <button
+        type="button"
+        className="absolute right-1 top-1 rounded bg-white/90 px-2 py-0.5 text-xs font-semibold text-rose-700"
+        onClick={onRemove}
+      >
+        Remove
+      </button>
+      <label className="flex cursor-pointer items-center gap-1.5 bg-white/95 px-2 py-1.5 text-[11px] font-semibold text-navy">
+        <input
+          type="radio"
+          name="main-photo"
+          checked={isMain}
+          onChange={() => onMainKeyChange(photoKey)}
+          className="accent-navy"
+        />
+        {isMain ? "Used as main image" : "Use as main image"}
+      </label>
+    </figure>
   );
 }

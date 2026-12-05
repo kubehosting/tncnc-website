@@ -21,7 +21,7 @@ export default async function NewInventoryPage() {
     <>
       <AdminPageHeader
         title="Create New Machine/Part"
-        description="Add specs, choose a category, set stock, and upload photos."
+        description="Add specs, choose a category, set stock, upload photos, and pick the main product image."
       />
       <InventoryForm
         categories={categories}

@@ -1,8 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
-import { ImageUploadField } from "@/components/admin/image-upload-field";
+import { FormEvent, useEffect, useState } from "react";
+import {
+  ImageUploadField,
+  existingPhotoKey,
+  newPhotoKey,
+  orderedImageUrls,
+} from "@/components/admin/image-upload-field";
 import { adminFetch } from "@/lib/admin-fetch";
 import { duplicateSkuMessage } from "@/lib/sku";
 
@@ -57,6 +62,25 @@ export function InventoryForm({
   const [pending, setPending] = useState(false);
   const [existing, setExisting] = useState(machine?.images.map((image) => image.url) ?? []);
   const [files, setFiles] = useState<File[]>([]);
+  const [mainKey, setMainKey] = useState(
+    machine?.images[0]?.url ? existingPhotoKey(machine.images[0].url) : "",
+  );
+
+  useEffect(() => {
+    const keys = [
+      ...existing.map((url) => existingPhotoKey(url)),
+      ...files.map((_, index) => newPhotoKey(index)),
+    ];
+    if (keys.length === 0) {
+      if (mainKey) {
+        setMainKey("");
+      }
+      return;
+    }
+    if (!keys.includes(mainKey)) {
+      setMainKey(keys[0]);
+    }
+  }, [existing, files, mainKey]);
 
   function isOwnSku(value: string) {
     return Boolean(machine?.sku && value.trim().toLowerCase() === machine.sku.trim().toLowerCase());
@@ -128,7 +152,7 @@ export function InventoryForm({
         type: String(form.get("type") ?? ""),
         description: String(form.get("description") ?? ""),
         used: form.get("kind") !== "part",
-        images: [...existing, ...uploaded],
+        images: orderedImageUrls(existing, uploaded, mainKey),
       };
 
       if (machine) {
@@ -314,6 +338,8 @@ export function InventoryForm({
         onExistingChange={setExisting}
         files={files}
         onFilesChange={setFiles}
+        mainKey={mainKey}
+        onMainKeyChange={setMainKey}
       />
 
       {error ? <p className="text-sm text-rose-600">{error}</p> : null}
