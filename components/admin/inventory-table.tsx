@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -19,6 +20,7 @@ type Row = {
   childCategory: string | null;
   price: string | null;
   previousPrice: string | null;
+  imageUrl: string;
 };
 
 type Category = {
@@ -178,27 +180,50 @@ export function InventoryBoard({ rows, categories }: { rows: Row[]; categories: 
                     key={row.id}
                     className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                   >
-                    <h3 className="font-semibold leading-snug text-navy">{row.name}</h3>
-                    {row.sku ? <p className="mt-1 text-xs font-semibold text-slate-500">SKU {row.sku}</p> : null}
-                    <p className="mt-1 text-xs text-slate-500">
-                      {[row.category.name, row.subcategory, row.childCategory].filter(Boolean).join(" · ")}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">{row.brand?.trim() || "No brand"}</p>
-                    <div className="mt-2">
-                      <PriceTag
-                        price={row.price != null ? Number(row.price) : null}
-                        previousPrice={row.previousPrice != null ? Number(row.previousPrice) : null}
-                        size="sm"
-                      />
-                    </div>
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <p className="text-sm text-slate-600">
-                        Stock <span className="font-semibold text-navy">{row.stock}</span>
-                      </p>
-                      <StatusPill
-                        value={row.status}
-                        tone={row.status === "AVAILABLE" ? "green" : "slate"}
-                      />
+                    <div className="flex gap-3">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold leading-snug text-navy">{row.name}</h3>
+                        {row.sku ? (
+                          <p className="mt-1 text-xs font-semibold text-slate-500">SKU {row.sku}</p>
+                        ) : null}
+                        <p className="mt-1 text-xs text-slate-500">
+                          {[row.category.name, row.subcategory, row.childCategory]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">{row.brand?.trim() || "No brand"}</p>
+                        <div className="mt-2">
+                          <PriceTag
+                            price={row.price != null ? Number(row.price) : null}
+                            previousPrice={row.previousPrice != null ? Number(row.previousPrice) : null}
+                            size="sm"
+                          />
+                        </div>
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <p className="text-sm text-slate-600">
+                            Stock <span className="font-semibold text-navy">{row.stock}</span>
+                          </p>
+                          <StatusPill
+                            value={row.status}
+                            tone={row.status === "AVAILABLE" ? "green" : "slate"}
+                          />
+                        </div>
+                      </div>
+                      <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:h-28 sm:w-32">
+                        {row.imageUrl ? (
+                          <Image
+                            src={row.imageUrl}
+                            alt={row.name}
+                            fill
+                            className="object-cover"
+                            sizes="128px"
+                          />
+                        ) : (
+                          <p className="grid h-full place-items-center px-2 text-center text-[11px] font-medium text-slate-400">
+                            No photo
+                          </p>
+                        )}
+                      </div>
                     </div>
                     <div className="mt-4 flex gap-2">
                       <Link

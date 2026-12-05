@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/admin-ui";
 import { InventoryBoard } from "@/components/admin/inventory-table";
+import { mediaUrl } from "@/lib/media-url";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = { title: "Inventory Management" };
@@ -24,6 +25,7 @@ export default async function AdminInventoryPage() {
         childCategory: true,
         price: true,
         previousPrice: true,
+        images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
       },
     }),
     prisma.category.findMany({
@@ -63,9 +65,18 @@ export default async function AdminInventoryPage() {
       />
       <InventoryBoard
         rows={machines.map((machine) => ({
-          ...machine,
+          id: machine.id,
+          name: machine.name,
+          brand: machine.brand,
+          stock: machine.stock,
+          status: machine.status,
+          category: machine.category,
+          sku: machine.sku,
+          subcategory: machine.subcategory,
+          childCategory: machine.childCategory,
           price: machine.price?.toString() ?? null,
           previousPrice: machine.previousPrice?.toString() ?? null,
+          imageUrl: mediaUrl(machine.images[0]?.url),
         }))}
         categories={categories}
       />
