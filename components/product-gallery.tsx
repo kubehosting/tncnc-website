@@ -37,13 +37,13 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
   }
 
   if (!current) {
-    return <div className="aspect-[4/3] rounded-xl bg-slate-100" />;
+    return <div className="min-h-[22rem] rounded-xl bg-slate-100 sm:min-h-[28rem]" />;
   }
 
   return (
     <div>
       <div
-        className="relative aspect-[4/3] overflow-hidden rounded-xl bg-slate-100 shadow-sm"
+        className="relative flex min-h-[22rem] items-center justify-center overflow-hidden rounded-xl bg-slate-100 shadow-sm sm:min-h-[28rem]"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onPointerDown={(event) => {
@@ -66,7 +66,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
           src={current}
           alt={`${name} photo ${index + 1} of ${count}`}
           fill
-          className="object-cover"
+          className="object-contain p-2"
           sizes="(max-width: 1024px) 100vw, 55vw"
           priority={index === 0}
         />
@@ -113,7 +113,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
                 photoIndex === index ? "border-navy" : "border-transparent"
               }`}
             >
-              <Image src={photo} alt="" fill className="object-cover" sizes="104px" />
+              <Image src={photo} alt="" fill className="object-contain p-0.5" sizes="104px" />
             </button>
           ))}
         </div>

@@ -97,7 +97,7 @@ export function ProductTabs({
           {images.length ? (
             images.map((image, index) => (
               <div key={`${image}-${index}`} className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
-                <Image src={image} alt={`${name} photo ${index + 1}`} fill className="object-cover" sizes="33vw" />
+                <Image src={image} alt={`${name} photo ${index + 1}`} fill className="object-contain p-2" sizes="33vw" />
               </div>
             ))
           ) : (
