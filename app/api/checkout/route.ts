@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { asDecimal, asOptionalString, asString, jsonError, jsonOk, prismaError, readJson } from "@/lib/admin-api";
 import { getCustomerFromRequest } from "@/lib/customer-auth";
-import { invoiceTotals, lineTotal } from "@/lib/invoices";
+import { invoiceTotals, lineTotal, nextDocumentNumber } from "@/lib/invoices";
 import { isValidEmail, normalizeEmail } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -9,15 +9,7 @@ import { getSiteSettings } from "@/lib/site-settings";
 export const dynamic = "force-dynamic";
 
 async function nextNumber(tx: Prisma.TransactionClient) {
-  const year = new Date().getFullYear();
-  const prefix = `INV-${year}-`;
-  const latest = await tx.invoice.findFirst({
-    where: { invoiceNumber: { startsWith: prefix } },
-    orderBy: { invoiceNumber: "desc" },
-    select: { invoiceNumber: true },
-  });
-  const last = Number(latest?.invoiceNumber.split("-").at(-1) ?? 0);
-  return `${prefix}${String(last + 1).padStart(4, "0")}`;
+  return nextDocumentNumber("TAX_INVOICE", new Date(), tx);
 }
 
 export async function POST(request: Request) {
@@ -143,6 +135,7 @@ export async function POST(request: Request) {
       return tx.invoice.create({
         data: {
           invoiceNumber: await nextNumber(tx),
+          kind: "TAX_INVOICE",
           dueAt,
           taxRate,
           ...totals,

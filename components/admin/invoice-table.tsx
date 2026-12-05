@@ -11,12 +11,19 @@ import { formatDate, inr } from "@/lib/admin-ui";
 type InvoiceRow = {
   id: string;
   invoiceNumber: string;
+  kind?: "QUOTATION" | "TAX_INVOICE" | "PROFORMA";
   issuedAt: string;
   totalAmount: string;
   status: "DRAFT" | "PENDING" | "PAID" | "OVERDUE";
   customer: { name: string };
   items: unknown[];
 };
+
+const kindLabel = {
+  QUOTATION: "Quote",
+  TAX_INVOICE: "Invoice",
+  PROFORMA: "Proforma",
+} as const;
 
 const tones = {
   DRAFT: "slate",
@@ -77,7 +84,8 @@ export function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
         <table className="min-w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-3">Invoice</th>
+              <th className="px-4 py-3">Number</th>
+              <th className="px-4 py-3">Type</th>
               <th className="px-4 py-3">Customer</th>
               <th className="px-4 py-3">Date</th>
               <th className="px-4 py-3">Items</th>
@@ -89,8 +97,8 @@ export function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
           <tbody className="divide-y divide-slate-100">
             {rows.length === 0 ? (
               <tr>
-                <td className="px-4 py-8 text-slate-500" colSpan={7}>
-                  No invoices yet.
+                <td className="px-4 py-8 text-slate-500" colSpan={8}>
+                  No documents yet.
                 </td>
               </tr>
             ) : (
@@ -101,6 +109,7 @@ export function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
                       {row.invoiceNumber}
                     </Link>
                   </td>
+                  <td className="px-4 py-3 text-slate-600">{kindLabel[row.kind ?? "TAX_INVOICE"]}</td>
                   <td className="px-4 py-3">{row.customer.name}</td>
                   <td className="px-4 py-3">{formatDate(row.issuedAt)}</td>
                   <td className="px-4 py-3">{row.items.length}</td>

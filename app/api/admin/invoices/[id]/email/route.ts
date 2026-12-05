@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/admin-auth";
 import { jsonError, jsonOk } from "@/lib/admin-api";
+import { documentNoun } from "@/lib/invoice-kind";
 import { buildInvoicePdf } from "@/lib/invoice-pdf";
 
 export const runtime = "nodejs";
@@ -55,7 +56,7 @@ export async function POST(
     from: process.env.SMTP_FROM ?? user,
     to,
     subject: `${pdf.invoice.invoiceNumber} from TNCNC`,
-    text: `Please find invoice ${pdf.invoice.invoiceNumber} attached.`,
+    text: `Please find ${documentNoun(pdf.invoice.kind)} ${pdf.invoice.invoiceNumber} attached.`,
     attachments: [
       {
         filename: pdf.filename,

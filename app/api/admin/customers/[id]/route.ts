@@ -93,6 +93,12 @@ export async function PATCH(
       data.address = address;
     }
   }
+  if (parsed.data.gstin !== undefined) {
+    const gstin = asOptionalString(parsed.data.gstin);
+    if (gstin !== undefined) {
+      data.gstin = gstin;
+    }
+  }
   if (parsed.data.notes !== undefined) {
     const notes = asOptionalString(parsed.data.notes);
     if (notes !== undefined) {

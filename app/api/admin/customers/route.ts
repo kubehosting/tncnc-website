@@ -63,6 +63,7 @@ export async function POST(request: Request) {
         phone: asOptionalString(parsed.data.phone),
         company: asOptionalString(parsed.data.company),
         address: asOptionalString(parsed.data.address),
+        gstin: asOptionalString(parsed.data.gstin),
         notes: asOptionalString(parsed.data.notes),
       },
     });

@@ -4,17 +4,22 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCan } from "@/components/admin/admin-access";
 import { adminFetch } from "@/lib/admin-fetch";
+import { documentNoun, type DocumentKind } from "@/lib/invoice-kind";
 
 export function InvoiceActions({
   id,
   number,
+  kind = "TAX_INVOICE",
   status,
   customerEmail,
+  deductsStock = true,
 }: {
   id: string;
   number: string;
+  kind?: DocumentKind;
   status: string;
   customerEmail: string | null;
+  deductsStock?: boolean;
 }) {
   const router = useRouter();
   const [to, setTo] = useState(customerEmail ?? "");
@@ -74,8 +79,7 @@ export function InvoiceActions({
     <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="font-semibold text-navy">PDF & email</h2>
       <p className="text-sm text-slate-600">
-        PDFs are generated with <span className="font-medium">pdf-lib</span>. Email uses Nodemailer when SMTP is set in
-        .env.
+        Download a {documentNoun(kind)} PDF matching your Zoho layout, including the product main photo.
       </p>
       <div className="flex flex-wrap gap-2">
         <button
@@ -93,7 +97,11 @@ export function InvoiceActions({
             disabled={busy !== null}
             className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold disabled:opacity-60"
           >
-            {busy === "final" ? "Finalizing…" : "Finalize & deduct stock"}
+            {busy === "final"
+              ? "Issuing…"
+              : deductsStock
+                ? "Finalize & deduct stock"
+                : `Issue ${documentNoun(kind)}`}
           </button>
         ) : null}
       </div>
@@ -114,7 +122,7 @@ export function InvoiceActions({
         disabled={busy !== null || !to}
         className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold disabled:opacity-60"
       >
-        {busy === "email" ? "Sending…" : "Email PDF to customer"}
+        {busy === "email" ? "Sending…" : `Email ${documentNoun(kind)} PDF`}
       </button>
         </>
       ) : null}

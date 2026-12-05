@@ -1,4 +1,4 @@
-import { InvoiceStatus, Prisma } from "@prisma/client";
+import { InvoiceKind, InvoiceStatus, Prisma } from "@prisma/client";
 import { requireAdmin } from "@/lib/admin-auth";
 import {
   asDate,
@@ -10,12 +10,13 @@ import {
   prismaError,
   readJson,
 } from "@/lib/admin-api";
+import { asInvoiceKind, defaultPaymentTerms } from "@/lib/invoice-kind";
 import {
   asInvoiceStatus,
   finalizeInvoice,
   invoiceInclude,
   invoiceTotals,
-  nextInvoiceNumber,
+  nextDocumentNumber,
   resolveInvoiceItems,
 } from "@/lib/invoices";
 import { prisma } from "@/lib/prisma";
@@ -73,12 +74,21 @@ export async function POST(request: Request) {
         phone: asOptionalString(customer.phone),
         company: asOptionalString(customer.company),
         address: asOptionalString(customer.address),
+        gstin: asOptionalString(customer.gstin),
       },
     });
     customerId = created.id;
   }
   if (!customerId) {
     return jsonError("Select a customer or add a new one");
+  }
+
+  const customerGstin = asOptionalString(parsed.data.gstin);
+  if (customerGstin !== undefined) {
+    await prisma.customer.update({
+      where: { id: customerId },
+      data: { gstin: customerGstin },
+    });
   }
 
   if (parsed.data.status !== undefined && !asInvoiceStatus(parsed.data.status)) {
@@ -94,9 +104,15 @@ export async function POST(request: Request) {
     return jsonError("dueAt must be an ISO date");
   }
 
+  const kind = asInvoiceKind(parsed.data.kind) ?? InvoiceKind.TAX_INVOICE;
   const taxRate = parsed.data.taxRate === undefined ? new Prisma.Decimal(18) : asDecimal(parsed.data.taxRate);
   if (!taxRate || taxRate.lessThan(0)) {
     return jsonError("taxRate must be 0 or greater");
+  }
+  const paidAmount =
+    parsed.data.paidAmount === undefined ? new Prisma.Decimal(0) : asDecimal(parsed.data.paidAmount);
+  if (!paidAmount || paidAmount.lessThan(0)) {
+    return jsonError("paidAmount must be 0 or greater");
   }
 
   const resolved = await resolveInvoiceItems(parsed.data.items);
@@ -116,15 +132,22 @@ export async function POST(request: Request) {
     requestedStatus === InvoiceStatus.OVERDUE;
 
   try {
+    const issued = issuedAt ?? new Date();
     let invoice = await prisma.invoice.create({
       data: {
-        invoiceNumber: asString(parsed.data.invoiceNumber) || (await nextInvoiceNumber()),
+        invoiceNumber: asString(parsed.data.invoiceNumber) || (await nextDocumentNumber(kind, issued)),
+        kind,
         customerId,
-        issuedAt: issuedAt ?? new Date(),
+        issuedAt: issued,
         dueAt,
         status: InvoiceStatus.DRAFT,
         notes: asOptionalString(parsed.data.notes),
+        placeOfSupply: asString(parsed.data.placeOfSupply) || "Tamil Nadu (33)",
+        paymentTerms: asOptionalString(parsed.data.paymentTerms) ?? defaultPaymentTerms(kind),
+        salesperson: asOptionalString(parsed.data.salesperson),
+        reference: asOptionalString(parsed.data.reference),
         taxRate,
+        paidAmount,
         ...totals,
         items: { create: resolved.items },
       },

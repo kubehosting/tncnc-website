@@ -123,6 +123,29 @@ export async function PATCH(
     }
     data.taxRate = taxRate;
   }
+  if (parsed.data.placeOfSupply !== undefined) {
+    const placeOfSupply = asString(parsed.data.placeOfSupply);
+    if (!placeOfSupply) {
+      return jsonError("placeOfSupply cannot be empty");
+    }
+    data.placeOfSupply = placeOfSupply;
+  }
+  if (parsed.data.paymentTerms !== undefined) {
+    data.paymentTerms = asOptionalString(parsed.data.paymentTerms);
+  }
+  if (parsed.data.salesperson !== undefined) {
+    data.salesperson = asOptionalString(parsed.data.salesperson);
+  }
+  if (parsed.data.reference !== undefined) {
+    data.reference = asOptionalString(parsed.data.reference);
+  }
+  if (parsed.data.paidAmount !== undefined) {
+    const paidAmount = asDecimal(parsed.data.paidAmount);
+    if (!paidAmount || paidAmount.lessThan(0)) {
+      return jsonError("paidAmount must be 0 or greater");
+    }
+    data.paidAmount = paidAmount;
+  }
 
   try {
     await prisma.invoice.update({ where: { id }, data });

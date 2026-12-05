@@ -26,6 +26,7 @@ async function applySchema() {
   }
 
   await ensureMachineColumns();
+  await ensureInvoiceDocumentColumns();
   try {
     await uniquifyMachineSkus();
     await ensureMachineSkuIndex();
@@ -91,6 +92,47 @@ async function ensureMachineSkuIndex() {
   await prisma.$executeRawUnsafe(
     `CREATE UNIQUE INDEX IF NOT EXISTS "Machine_sku_lower_trim_key" ON "Machine"(lower(trim("sku"))) WHERE "sku" IS NOT NULL AND trim("sku") != ''`,
   );
+}
+
+async function ensureInvoiceDocumentColumns() {
+  const invoiceColumns = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
+    `PRAGMA table_info("Invoice")`,
+  );
+  const invoicePresent = new Set(invoiceColumns.map((column) => column.name));
+  const invoiceAdditions: Array<[string, string]> = [
+    ["kind", "TEXT NOT NULL DEFAULT 'TAX_INVOICE'"],
+    ["paidAmount", "DECIMAL NOT NULL DEFAULT 0"],
+    ["placeOfSupply", "TEXT NOT NULL DEFAULT 'Tamil Nadu (33)'"],
+    ["paymentTerms", "TEXT"],
+    ["salesperson", "TEXT"],
+    ["reference", "TEXT"],
+  ];
+  for (const [name, definition] of invoiceAdditions) {
+    if (invoicePresent.has(name)) {
+      continue;
+    }
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Invoice" ADD COLUMN "${name}" ${definition}`);
+  }
+
+  const customerColumns = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
+    `PRAGMA table_info("Customer")`,
+  );
+  if (!customerColumns.some((column) => column.name === "gstin")) {
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Customer" ADD COLUMN "gstin" TEXT`);
+  }
+
+  const itemColumns = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
+    `PRAGMA table_info("InvoiceItem")`,
+  );
+  const itemPresent = new Set(itemColumns.map((column) => column.name));
+  if (!itemPresent.has("hsn")) {
+    await prisma.$executeRawUnsafe(`ALTER TABLE "InvoiceItem" ADD COLUMN "hsn" TEXT`);
+  }
+  if (!itemPresent.has("unit")) {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "InvoiceItem" ADD COLUMN "unit" TEXT NOT NULL DEFAULT 'NOS'`,
+    );
+  }
 }
 
 async function ensureCategoryColumns() {

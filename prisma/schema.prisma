@@ -24,6 +24,12 @@ enum InvoiceStatus {
   OVERDUE
 }
 
+enum InvoiceKind {
+  QUOTATION
+  TAX_INVOICE
+  PROFORMA
+}
+
 model Category {
   id                String       @id @default(cuid())
   name              String
@@ -132,6 +138,7 @@ model Customer {
   phone        String?
   company      String?
   address      String?
+  gstin        String?
   notes        String?
   passwordHash String?
   lastLoginAt  DateTime?
@@ -143,14 +150,20 @@ model Customer {
 model Invoice {
   id            String        @id @default(cuid())
   invoiceNumber String        @unique
+  kind          InvoiceKind   @default(TAX_INVOICE)
   issuedAt      DateTime      @default(now())
   dueAt         DateTime?
   subtotal      Decimal       @default(0)
   taxRate       Decimal       @default(18)
   taxAmount     Decimal       @default(0)
   totalAmount   Decimal       @default(0)
+  paidAmount    Decimal       @default(0)
   status        InvoiceStatus @default(DRAFT)
   stockDeducted Boolean       @default(false)
+  placeOfSupply String        @default("Tamil Nadu (33)")
+  paymentTerms  String?
+  salesperson   String?
+  reference     String?
   notes         String?
   customerId    String
   customer      Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
@@ -163,6 +176,8 @@ model InvoiceItem {
   id          String   @id @default(cuid())
   description String
   quantity    Int      @default(1)
+  unit        String   @default("NOS")
+  hsn         String?
   unitPrice   Decimal
   lineTotal   Decimal
   invoiceId   String

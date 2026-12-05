@@ -43,14 +43,14 @@ export default async function AdminInvoicesPage({
     <>
       <AdminPageHeader
         title={title}
-        description="Invoices are treated as orders: pending, processing (draft), and completed (paid)."
+        description="Quotations, tax invoices, and proforma invoices. Tax invoices are treated as orders when finalized."
         action={
           hasPermission(access.permissions, "orders.create") ? (
           <Link
             href="/admin/invoices/new"
             className="inline-flex rounded-xl bg-gold px-4 py-2.5 text-sm font-bold text-navy hover:bg-gold-hover"
           >
-            Create Invoice
+            Create document
           </Link>
           ) : null
         }
@@ -59,6 +59,7 @@ export default async function AdminInvoicesPage({
         rows={invoices.map((invoice) => ({
           id: invoice.id,
           invoiceNumber: invoice.invoiceNumber,
+          kind: invoice.kind,
           issuedAt: invoice.issuedAt.toISOString(),
           totalAmount: invoice.totalAmount.toString(),
           status: invoice.status,

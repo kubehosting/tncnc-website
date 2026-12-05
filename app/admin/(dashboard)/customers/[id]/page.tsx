@@ -40,6 +40,7 @@ export default async function AdminCustomerDetailPage({
           <p>Email: {customer.email ?? "—"}</p>
           <p className="mt-2">Phone: {customer.phone ?? "—"}</p>
           <p className="mt-2">Address: {customer.address ?? "—"}</p>
+          <p className="mt-2">GSTIN: {customer.gstin ?? "—"}</p>
           <p className="mt-2">
             Website account: {customer.passwordHash ? "Yes (signed up)" : "No"}
           </p>

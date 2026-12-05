@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 import {
   asDecimal,
   asInt,
+  asOptionalString,
   asString,
   jsonError,
   jsonOk,
@@ -96,6 +97,8 @@ export async function POST(request: Request) {
         machineId,
         description,
         quantity,
+        unit: asString(parsed.data.unit) || "NOS",
+        hsn: asOptionalString(parsed.data.hsn) ?? null,
         unitPrice,
         lineTotal: lineTotal(quantity, unitPrice),
       },

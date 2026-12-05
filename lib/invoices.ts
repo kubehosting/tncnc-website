@@ -1,5 +1,11 @@
-import { InvoiceStatus, Prisma } from "@prisma/client";
-import { asDecimal, asInt, asString, jsonError } from "@/lib/admin-api";
+import { InvoiceKind, InvoiceStatus, Prisma } from "@prisma/client";
+import { asDecimal, asInt, asOptionalString, asString, jsonError } from "@/lib/admin-api";
+import {
+  asInvoiceKind,
+  documentNumberPrefix,
+  kindDeductsStock,
+  type DocumentKind,
+} from "@/lib/invoice-kind";
 import { prisma } from "@/lib/prisma";
 
 export const invoiceInclude = {
@@ -7,17 +13,39 @@ export const invoiceInclude = {
   items: {
     include: {
       machine: {
-        select: { id: true, name: true, slug: true, stock: true, status: true, price: true },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          sku: true,
+          stock: true,
+          status: true,
+          price: true,
+          images: {
+            orderBy: { sortOrder: "asc" as const },
+            take: 1,
+            select: { url: true, alt: true },
+          },
+        },
       },
     },
     orderBy: { id: "asc" as const },
   },
 };
 
-export async function nextInvoiceNumber() {
-  const year = new Date().getFullYear();
-  const prefix = `INV-${year}-`;
-  const latest = await prisma.invoice.findFirst({
+type NumberClient = {
+  invoice: {
+    findFirst: (typeof prisma)["invoice"]["findFirst"];
+  };
+};
+
+export async function nextDocumentNumber(
+  kind: DocumentKind = "TAX_INVOICE",
+  issuedAt = new Date(),
+  client: NumberClient = prisma,
+) {
+  const prefix = documentNumberPrefix(kind, issuedAt);
+  const latest = await client.invoice.findFirst({
     where: { invoiceNumber: { startsWith: prefix } },
     orderBy: { invoiceNumber: "desc" },
     select: { invoiceNumber: true },
@@ -25,6 +53,10 @@ export async function nextInvoiceNumber() {
   const last = latest?.invoiceNumber.split("-").at(-1);
   const seq = last ? Number(last) + 1 : 1;
   return `${prefix}${String(seq).padStart(4, "0")}`;
+}
+
+export async function nextInvoiceNumber() {
+  return nextDocumentNumber("TAX_INVOICE");
 }
 
 export function lineTotal(quantity: number, unitPrice: Prisma.Decimal) {
@@ -59,6 +91,8 @@ export async function resolveInvoiceItems(raw: unknown) {
   const items: {
     description: string;
     quantity: number;
+    unit: string;
+    hsn: string | null;
     unitPrice: Prisma.Decimal;
     lineTotal: Prisma.Decimal;
     machineId: string | null;
@@ -99,6 +133,8 @@ export async function resolveInvoiceItems(raw: unknown) {
     items.push({
       description,
       quantity,
+      unit: asString(row.unit) || "NOS",
+      hsn: asOptionalString(row.hsn) ?? null,
       unitPrice,
       lineTotal: lineTotal(quantity, unitPrice),
       machineId,
@@ -128,7 +164,7 @@ export async function applyStockDeduction(invoiceId: string) {
     where: { id: invoiceId },
     include: { items: true },
   });
-  if (invoice.stockDeducted) {
+  if (invoice.stockDeducted || !kindDeductsStock(invoice.kind)) {
     return invoice;
   }
 
@@ -225,9 +261,16 @@ export async function finalizeInvoice(invoiceId: string, nextStatus: InvoiceStat
     throw new Error("Finalized invoices cannot stay in Draft");
   }
   await applyStockDeduction(invoiceId);
+  const current = await prisma.invoice.findUniqueOrThrow({ where: { id: invoiceId } });
+  const paidAmount =
+    nextStatus === InvoiceStatus.PAID && Number(current.paidAmount) <= 0
+      ? current.totalAmount
+      : current.paidAmount;
   return prisma.invoice.update({
     where: { id: invoiceId },
-    data: { status: nextStatus },
+    data: { status: nextStatus, paidAmount },
     include: invoiceInclude,
   });
 }
+
+export { asInvoiceKind, InvoiceKind };

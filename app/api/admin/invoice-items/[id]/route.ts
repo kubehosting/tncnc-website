@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 import {
   asDecimal,
   asInt,
+  asOptionalString,
   asString,
   jsonError,
   jsonOk,
@@ -101,6 +102,9 @@ export async function PATCH(
         lineTotal: lineTotal(quantity, unitPrice),
         description,
         machineId,
+        unit:
+          parsed.data.unit === undefined ? existing.unit : asString(parsed.data.unit) || "NOS",
+        hsn: parsed.data.hsn === undefined ? existing.hsn : asOptionalString(parsed.data.hsn) ?? null,
       },
     });
     await syncInvoiceTotal(existing.invoiceId);

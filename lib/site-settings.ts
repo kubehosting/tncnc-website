@@ -51,6 +51,26 @@ export const settingDefaults = {
   smtpUser: "",
   paymentNote: "Bank transfer and GST invoices. Default tax 18%.",
   gstRate: "18",
+  legalName: "Arun industrial services",
+  gstin: "33AQYPA8272C2ZQ",
+  legalAddress:
+    "Survey No 347/8, 347/18A\nPapparambakkam village\nManavala nagar Taluk\nTiruvallur District\nChennai Tamil Nadu 602025\nIndia",
+  legalPhone: "+91 9962731114",
+  legalEmail: "amtech77@gmail.com",
+  invoiceLogoUrl: "/ais-logo.png",
+  invoiceStampUrl: "/ais-stamp.png",
+  bankAccountName: "Arun industrial services",
+  bankName: "Canara Bank",
+  bankAccountNumber: "125003792677",
+  bankIfsc: "CNRB0000936",
+  bankBranch: "Ambattur OT",
+  bankAccountType: "CC A/C",
+  quoteTerms:
+    "1. Ex works Chennai\n2. 100% Advance\n3. Used Machine as is where is condition\n4. Packing & forwarding extra as actual by buyer\n5. All disputes subject to Chennai Jurisdiction",
+  invoiceTerms:
+    "1. Ex works AIS\n2. 100% against delivery\n3. Used Machine as is where is condition\n4. Loading & Transport extra as actual by buyer\n5. All disputes subject to Chennai Jurisdiction",
+  proformaTerms:
+    "1. Ex works Chennai\n2. 100% Advance\n3. Used Machine as is where is condition\n4. Loading & Transport extra as actual by buyer\n5. All disputes subject to Chennai Jurisdiction",
   instagram: "https://www.instagram.com/",
   linkedin: "https://www.linkedin.com/",
   youtube: "https://www.youtube.com/",

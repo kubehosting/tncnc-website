@@ -3,7 +3,7 @@ import { AdminPageHeader } from "@/components/admin/admin-ui";
 import { InvoiceForm } from "@/components/admin/invoice-form";
 import { prisma } from "@/lib/prisma";
 
-export const metadata: Metadata = { title: "Create Invoice" };
+export const metadata: Metadata = { title: "Create Document" };
 export const dynamic = "force-dynamic";
 
 export default async function NewInvoicePage() {
@@ -19,8 +19,8 @@ export default async function NewInvoicePage() {
   return (
     <>
       <AdminPageHeader
-        title="Create Invoice"
-        description="Choose a customer, add inventory items, then save a draft or finalize to deduct stock."
+        title="Create quotation, invoice, or proforma"
+        description="Layouts match your Zoho samples. Quotations and invoices include the product’s main photo."
       />
       <InvoiceForm
         customers={customers.map((customer) => ({
@@ -28,6 +28,7 @@ export default async function NewInvoicePage() {
           name: customer.name,
           email: customer.email,
           company: customer.company,
+          gstin: customer.gstin,
         }))}
         inventory={inventory.map((item) => ({
           id: item.id,
@@ -35,6 +36,7 @@ export default async function NewInvoicePage() {
           stock: item.stock,
           price: item.price?.toString() ?? null,
           status: item.status,
+          sku: item.sku,
           category: item.category,
         }))}
       />
