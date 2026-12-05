@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { OfferForm } from "@/components/offer-form";
+import { ProductLightbox } from "@/components/product-lightbox";
 
 const tabs = [
   { id: "overview", label: "Overview" },
@@ -36,6 +37,7 @@ export function ProductTabs({
   salesPeople: string[];
 }) {
   const [tab, setTab] = useState<TabId>("overview");
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
     function openEnquiry() {
@@ -96,14 +98,35 @@ export function ProductTabs({
         <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3 lg:p-8">
           {images.length ? (
             images.map((image, index) => (
-              <div key={`${image}-${index}`} className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
+              <button
+                key={`${image}-${index}`}
+                type="button"
+                onClick={() => setLightboxIndex(index)}
+                className="relative aspect-[4/3] cursor-zoom-in overflow-hidden rounded-lg bg-slate-100"
+                aria-label={`View ${name} photo ${index + 1} full size`}
+              >
                 <Image src={image} alt={`${name} photo ${index + 1}`} fill className="object-contain p-2" sizes="33vw" />
-              </div>
+              </button>
             ))
           ) : (
             <p className="text-sm text-slate-500">Photos will be added after inspection.</p>
           )}
         </div>
+      ) : null}
+      {lightboxIndex != null ? (
+        <ProductLightbox
+          images={images}
+          name={name}
+          index={lightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          onShow={(next) => {
+            const count = images.length;
+            if (!count) {
+              return;
+            }
+            setLightboxIndex(((next % count) + count) % count);
+          }}
+        />
       ) : null}
 
       {tab === "video" ? (
